@@ -8,6 +8,8 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import android.os.SystemClock
+import androidx.annotation.RequiresPermission
 import androidx.core.content.ContextCompat
 import com.example.findmylocation.repository.LocationResult
 import com.google.android.gms.location.LocationServices
@@ -50,20 +52,28 @@ class FindLocationLogic(
                 return@suspendCancellableCoroutine
             }
 
-            // 3️⃣ Cached location first
+            // 3️ Cached location first, but only if it's fresh and accurate
             fusedLocationClient.lastLocation
                 .addOnSuccessListener { cached ->
-                    if (cached != null) {
+                    val ageMs = cached?.let {
+                        (SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos) / 1_000_000
+                    }
+                    val isFresh = ageMs != null && ageMs < 30_000          // under 30 seconds old
+                    val isAccurate = cached != null && cached.accuracy <= 25f // within 25 meters
+
+                    if (cached != null && isFresh && isAccurate) {
                         reverseGeocode(cached, cont)
                     } else {
                         requestFreshLocation(cont)
                     }
                 }
                 .addOnFailureListener {
-                    cont.resume(LocationResult.Error("Failed to access location"))
+                    // Optional: fall back to a fresh request instead of failing outright
+                    requestFreshLocation(cont)
                 }
         }
 
+    @RequiresPermission(allOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
     private fun requestFreshLocation(
         cont: CancellableContinuation<LocationResult>
     ) {
@@ -94,10 +104,10 @@ class FindLocationLogic(
                 geocoder.getFromLocation(
                     location.latitude,
                     location.longitude,
-                    1
+                    5
                 ) { addresses ->
                     val details = addresses
-                        ?.firstOrNull()
+                        .firstOrNull()
                         ?.toUserLocationDetails()
 
                     cont.resume(
@@ -108,7 +118,7 @@ class FindLocationLogic(
             } else {
                 @Suppress("DEPRECATION")
                 val addresses =
-                    geocoder.getFromLocation(location.latitude, location.longitude, 1)
+                    geocoder.getFromLocation(location.latitude, location.longitude, 5)
 
                 val details = addresses
                     ?.firstOrNull()

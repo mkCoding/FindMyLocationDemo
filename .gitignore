@@ -22,7 +22,8 @@ local.properties
 .idea/.name
 .idea/runConfigurations/
 .idea/deploymentTargetDropDown.xml
-
+.idea/deploymentTargetSelector.xml
+.idea/assetWizardSettings.xml
 # Android artifacts
 captures/
 out/

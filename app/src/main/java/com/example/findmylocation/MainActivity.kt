@@ -17,10 +17,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.findmylocation.locationaccess.rememberLocationHandler
 import com.example.findmylocation.presentation.FindMyLocationScreen
 import com.example.findmylocation.presentation.FindMyLocationViewModel
+import com.example.findmylocation.presentation.LocationUiState
 import com.example.findmylocation.ui.theme.FindMyLocationTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -29,6 +31,10 @@ class MainActivity : ComponentActivity() {
     private val viewModel: FindMyLocationViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()   // must come first
+        splashScreen.setKeepOnScreenCondition {
+            viewModel.uiState.value is LocationUiState.Loading
+        }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 

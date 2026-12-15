@@ -1,15 +1,22 @@
 package com.example.findmylocation.presentation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationDisabled
@@ -33,15 +40,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.findmylocation.locationaccess.UserLocationDetails
-
+val jetBlackBackground = Color(0xFF272D2D)
+val aliceBlueTitleColor = Color(0xFFEDF5FC)
+val emeraldButton = Color(0xFF23CE6B)
 @Composable
 fun FindMyLocationScreen(
     locationUiState: LocationUiState,
     loadLocation:() -> Unit,
     onRequestPermission: () -> Unit, // <-- pass this from Composable
 ) {
-  //  val locationUIState by viewModel.uiState.collectAsState()
-
     // Trigger initial load
     LaunchedEffect(Unit) {
         loadLocation()
@@ -49,29 +56,55 @@ fun FindMyLocationScreen(
 
     val loadLocationAction = { loadLocation() }
 
+
     Column(
         modifier = Modifier
+            .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
-            .fillMaxWidth()
+            .background(jetBlackBackground)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
+            color = aliceBlueTitleColor,
             text = "Find My Location",
             fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 32.dp)
         )
 
+        // animated content
+
+        AnimatedContent(
+            targetState = locationUiState,
+            contentKey = { it::class },   // animate only when the state *type* changes
+            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+            label = "locationState"
+        ) { state ->
+            when (state) {
+                is LocationUiState.Loading -> { /* ... */ }
+                is LocationUiState.Success -> { val details = state.data /* ... */ }
+                // other branches, using `state` instead of `locationUiState`
+                else -> {}
+            }
+        }
+
         when (locationUiState) {
             is LocationUiState.Loading -> {
-                CircularProgressIndicator(strokeWidth = 6.dp)
+                CircularProgressIndicator(
+                    strokeWidth = 6.dp,
+                    color = emeraldButton
+                )
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = "Finding location....",
                     fontSize = 32.sp,
                     fontStyle = FontStyle.Italic,
+                    color = aliceBlueTitleColor,
                     modifier = Modifier.padding(bottom = 32.dp)
                 )
             }
@@ -106,6 +139,10 @@ fun FindMyLocationScreen(
 
                 Spacer(Modifier.height(24.dp))
                 Button(
+                    colors = ButtonDefaults.buttonColors(
+                        contentColor = Color.Black,
+                        containerColor = emeraldButton
+                    ),
                     shape = RoundedCornerShape(8.dp),
                     onClick = loadLocationAction) {
                     Text(
@@ -135,26 +172,37 @@ fun FindMyLocationScreen(
                 }
             }
             is LocationUiState.PermissionRequired -> {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
                 Icon(
                     Icons.Default.LocationOff,
                     contentDescription = null,
-                    tint = Color(0xFFE91E63),
+                    tint = Color(0xFFD72638),
                     modifier = Modifier.size(80.dp)
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
                     text = "Location permission is required",
                     fontSize = 20.sp,
-                    color = Color(0xFFE91E63),
+                    color = Color(0xFFD72638),
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(24.dp))
                 Button(
-                    onClick = onRequestPermission ,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE91E63))
+                    onClick = onRequestPermission,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = emeraldButton,
+                        contentColor = aliceBlueTitleColor
+                    )
                 ) {
-                    Text("Allow Location Access", fontSize = 18.sp)
+                    Text("Allow Location Access", fontSize = 25.sp)
                 }
+
+
+            }
             }
             is LocationUiState.Error -> {
                 val message = (locationUiState as LocationUiState.Error).message
@@ -175,7 +223,7 @@ fun LocationField(
     value:String
 ){
     Text(
-        "$label",
+        label,
         color = Color.Gray,
         fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp
@@ -185,7 +233,6 @@ fun LocationField(
 
     Spacer(modifier = Modifier.height( 16.dp))
 }
-
 
 @Preview(showBackground = true)
 @Composable
@@ -205,5 +252,16 @@ fun FindMyLocationScreenPreview() {
         loadLocation = {},
         onRequestPermission = {}
 
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ShowUserPermissionRequestScreen(){
+    val permission = LocationUiState.PermissionRequired
+    FindMyLocationScreen(
+        locationUiState = permission,
+        loadLocation = {},
+        onRequestPermission = {}
     )
 }

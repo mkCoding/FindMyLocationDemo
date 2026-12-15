@@ -2,4 +2,11 @@
 <resources>
 
     <style name="Theme.FindMyLocation" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.FindMyLocation.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/jet_black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.FindMyLocation</item>
+    </style>
+
 </resources>

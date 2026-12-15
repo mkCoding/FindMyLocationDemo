@@ -5,7 +5,7 @@
     <!--  Add permissions to find location -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-<!--    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>-->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 <!--    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>-->
 
     <application
@@ -22,7 +22,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.FindMyLocation">
+            android:theme="@style/Theme.FindMyLocation.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

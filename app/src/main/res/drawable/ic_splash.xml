@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Splash icon: a green location pin with a ground ring.
+  288dp canvas, artwork kept inside the central 192dp circle so Android 12+ doesn't crop it.
+  Uses @color/jet_black for the pin's center hole, so it matches the splash background.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+
+    <!-- Pin body -->
+    <path
+        android:fillColor="#2EE66B"
+        android:pathData="M144,196 C144,196 100,150 100,118 A44,44 0 1,1 188,118 C188,150 144,196 144,196 Z" />
+
+    <!-- Pin center hole -->
+    <path
+        android:fillColor="@color/jet_black"
+        android:pathData="M127,118 A17,17 0 1,0 161,118 A17,17 0 1,0 127,118 Z" />
+
+    <!-- Ground ring under the pin -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#802EE66B"
+        android:strokeWidth="5"
+        android:pathData="M108,212 A36,10 0 1,0 180,212 A36,10 0 1,0 108,212 Z" />
+
+</vector>
