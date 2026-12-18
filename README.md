@@ -1,5 +1,5 @@
 
-FindMyLocation - Proof
+# FindMyLocation - Proof
 
 ## Who is this app for? 
 App is for anyone who is out and about and want to quickly want to look up the current address immediately. 
