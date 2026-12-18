@@ -83,24 +83,27 @@ fun FindMyLocationScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // Main content area with scroll support
-        Column(
+        // Title pinned at top below status bar
+        Text(
+            color = aliceBlueTitleColor,
+            text = "Find My Location",
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp, bottom = 16.dp),
+            textAlign = TextAlign.Center
+        )
+
+        // Middle content area centered vertically
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                color = aliceBlueTitleColor,
-                text = "Find My Location",
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 24.dp)
-            )
-
             AnimatedContent(
                 targetState = locationUiState,
                 transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
@@ -109,6 +112,7 @@ fun FindMyLocationScreen(
                 when (state) {
                     is LocationUiState.Loading -> {
                         Column(
+                            modifier = Modifier.padding(vertical = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -129,6 +133,7 @@ fun FindMyLocationScreen(
                     is LocationUiState.Success -> {
                         val details = state.data
                         Column(
+                            modifier = Modifier.padding(vertical = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Card(
@@ -173,7 +178,9 @@ fun FindMyLocationScreen(
 
                     is LocationUiState.LocationDisabled -> {
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            modifier = Modifier.padding(vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 Icons.Default.LocationDisabled,
@@ -197,7 +204,9 @@ fun FindMyLocationScreen(
 
                     is LocationUiState.PermissionRequired -> {
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            modifier = Modifier.padding(vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 Icons.Default.LocationOff,
@@ -227,7 +236,9 @@ fun FindMyLocationScreen(
 
                     is LocationUiState.Error -> {
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            modifier = Modifier.padding(vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
                             Text("Error: ${state.message}", color = Color.Red)
                             Spacer(Modifier.height(16.dp))
@@ -240,7 +251,7 @@ fun FindMyLocationScreen(
             }
         }
 
-        // Bottom Banner Ad section with reserved space
+        // Bottom Banner Ad section
         Box(
             modifier = Modifier
                 .fillMaxWidth()
