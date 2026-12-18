@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.LocationDisabled
 import androidx.compose.material.icons.filled.LocationOff
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -237,6 +238,46 @@ fun FindMyLocationScreen(
                             Spacer(Modifier.height(24.dp))
                             Button(onClick = loadLocation) {
                                 Text("Open Location Settings")
+                            }
+                        }
+                    }
+
+                    is LocationUiState.NoInternet -> {
+                        Column(
+                            modifier = Modifier.padding(vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                Icons.Default.WifiOff,
+                                contentDescription = null,
+                                tint = Color(0xFFD72638),
+                                modifier = Modifier.size(80.dp)
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                text = "No Internet Connection",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFD72638),
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = "Please connect to Wi-Fi or mobile data and try again.",
+                                fontSize = 16.sp,
+                                color = Color.Gray,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(24.dp))
+                            Button(
+                                onClick = loadLocation,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = emeraldButton,
+                                    contentColor = Color.Black
+                                )
+                            ) {
+                                Text("Try Again", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
