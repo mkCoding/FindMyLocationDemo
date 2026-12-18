@@ -1,5 +1,6 @@
 package com.example.findmylocation.presentation
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.LocationDisabled
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material3.Button
@@ -29,6 +31,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,8 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +65,7 @@ fun FindMyLocationScreen(
     onRequestPermission: () -> Unit,
 ) {
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     val isPreview = LocalInspectionMode.current
     val adView = remember(context, isPreview) {
         if (!isPreview) {
@@ -143,17 +149,50 @@ fun FindMyLocationScreen(
                                 shape = RoundedCornerShape(8.dp),
                                 elevation = CardDefaults.cardElevation(8.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    LocationField("Continent", details.continent)
-                                    LocationField("Country", details.country)
-                                    LocationField("State", details.state)
-                                    LocationField("City", details.city)
-                                    LocationField("Street", details.street)
-                                    LocationField("Street Address", details.fullStreet)
-                                    LocationField("Zip", details.zip)
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    IconButton(
+                                        onClick = {
+                                            val addressText = buildString {
+                                                if (details.fullStreet.isNotBlank()) append(details.fullStreet)
+                                                if (details.city.isNotBlank()) {
+                                                    if (isNotEmpty()) append(", ")
+                                                    append(details.city)
+                                                }
+                                                if (details.state.isNotBlank()) {
+                                                    if (isNotEmpty()) append(", ")
+                                                    append(details.state)
+                                                }
+                                                if (details.zip.isNotBlank()) {
+                                                    if (isNotEmpty()) append(" ")
+                                                    append(details.zip)
+                                                }
+                                            }
+                                            clipboardManager.setText(AnnotatedString(addressText))
+                                            Toast.makeText(context, "Address copied to clipboard!", Toast.LENGTH_SHORT).show()
+                                        },
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.ContentCopy,
+                                            contentDescription = "Copy address",
+                                            tint = emeraldButton
+                                        )
+                                    }
+
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        LocationField("Continent", details.continent)
+                                        LocationField("Country", details.country)
+                                        LocationField("State", details.state)
+                                        LocationField("City", details.city)
+                                        LocationField("Street", details.street)
+                                        LocationField("Street Address", details.fullStreet)
+                                        LocationField("Zip", details.zip)
+                                    }
                                 }
                             }
 
