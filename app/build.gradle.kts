@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 
     id("com.google.dagger.hilt.android")
-    id("com.google.devtools.ksp")
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -46,6 +46,8 @@ android {
 
 dependencies {
 
+    // AdMob
+    implementation(libs.play.services.ads)
     // Icon
     implementation("androidx.compose.material:material-icons-extended:1.5.0")
 

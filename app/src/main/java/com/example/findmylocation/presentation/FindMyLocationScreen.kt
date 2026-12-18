@@ -7,17 +7,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationDisabled
 import androidx.compose.material.icons.filled.LocationOff
@@ -30,9 +32,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -40,188 +45,218 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.findmylocation.locationaccess.UserLocationDetails
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+
 val jetBlackBackground = Color(0xFF272D2D)
 val aliceBlueTitleColor = Color(0xFFEDF5FC)
 val emeraldButton = Color(0xFF23CE6B)
+
 @Composable
 fun FindMyLocationScreen(
     locationUiState: LocationUiState,
-    loadLocation:() -> Unit,
-    onRequestPermission: () -> Unit, // <-- pass this from Composable
+    loadLocation: () -> Unit,
+    onRequestPermission: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    val adView = remember(context, isPreview) {
+        if (!isPreview) {
+            AdView(context).apply {
+                setAdSize(AdSize.BANNER)
+                adUnitId = "ca-app-pub-3940256099942544/6300978111"
+                loadAd(AdRequest.Builder().build())
+            }
+        } else null
+    }
+
     // Trigger initial load
     LaunchedEffect(Unit) {
         loadLocation()
     }
 
-    val loadLocationAction = { loadLocation() }
-
-
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
             .background(jetBlackBackground)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            color = aliceBlueTitleColor,
-            text = "Find My Location",
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 32.dp)
-        )
+        // Main content area with scroll support
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                color = aliceBlueTitleColor,
+                text = "Find My Location",
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 24.dp)
+            )
 
-        // animated content
+            AnimatedContent(
+                targetState = locationUiState,
+                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+                label = "locationState"
+            ) { state ->
+                when (state) {
+                    is LocationUiState.Loading -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator(
+                                strokeWidth = 6.dp,
+                                color = emeraldButton
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                text = "Finding location....",
+                                fontSize = 28.sp,
+                                fontStyle = FontStyle.Italic,
+                                color = aliceBlueTitleColor
+                            )
+                        }
+                    }
 
-        AnimatedContent(
-            targetState = locationUiState,
-            contentKey = { it::class },   // animate only when the state *type* changes
-            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
-            label = "locationState"
-        ) { state ->
-            when (state) {
-                is LocationUiState.Loading -> { /* ... */ }
-                is LocationUiState.Success -> { val details = state.data /* ... */ }
-                // other branches, using `state` instead of `locationUiState`
-                else -> {}
+                    is LocationUiState.Success -> {
+                        val details = state.data
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                elevation = CardDefaults.cardElevation(8.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    LocationField("Continent", details.continent)
+                                    LocationField("Country", details.country)
+                                    LocationField("State", details.state)
+                                    LocationField("City", details.city)
+                                    LocationField("Street", details.street)
+                                    LocationField("Street Address", details.fullStreet)
+                                    LocationField("Zip", details.zip)
+                                }
+                            }
+
+                            Spacer(Modifier.height(24.dp))
+                            Button(
+                                colors = ButtonDefaults.buttonColors(
+                                    contentColor = Color.Black,
+                                    containerColor = emeraldButton
+                                ),
+                                shape = RoundedCornerShape(8.dp),
+                                onClick = loadLocation
+                            ) {
+                                Text(
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontStyle = FontStyle.Italic,
+                                    text = "Refresh Location"
+                                )
+                            }
+                        }
+                    }
+
+                    is LocationUiState.LocationDisabled -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Default.LocationDisabled,
+                                contentDescription = null,
+                                tint = Color(0xFFFF9800),
+                                modifier = Modifier.size(80.dp)
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                text = "Please turn on GPS / Location",
+                                fontSize = 20.sp,
+                                color = Color(0xFFFF9800),
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(24.dp))
+                            Button(onClick = loadLocation) {
+                                Text("Open Location Settings")
+                            }
+                        }
+                    }
+
+                    is LocationUiState.PermissionRequired -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Default.LocationOff,
+                                contentDescription = null,
+                                tint = Color(0xFFD72638),
+                                modifier = Modifier.size(80.dp)
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                text = "Location permission is required",
+                                fontSize = 20.sp,
+                                color = Color(0xFFD72638),
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(24.dp))
+                            Button(
+                                onClick = onRequestPermission,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = emeraldButton,
+                                    contentColor = aliceBlueTitleColor
+                                )
+                            ) {
+                                Text("Allow Location Access", fontSize = 22.sp)
+                            }
+                        }
+                    }
+
+                    is LocationUiState.Error -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("Error: ${state.message}", color = Color.Red)
+                            Spacer(Modifier.height(16.dp))
+                            Button(onClick = loadLocation) {
+                                Text("Try Again")
+                            }
+                        }
+                    }
+                }
             }
         }
 
-        when (locationUiState) {
-            is LocationUiState.Loading -> {
-                CircularProgressIndicator(
-                    strokeWidth = 6.dp,
-                    color = emeraldButton
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = "Finding location....",
-                    fontSize = 32.sp,
-                    fontStyle = FontStyle.Italic,
-                    color = aliceBlueTitleColor,
-                    modifier = Modifier.padding(bottom = 32.dp)
-                )
-            }
-            is LocationUiState.Success -> {
-                val details = locationUiState.data
-
-                Card(
-                    modifier = Modifier
-                    .fillMaxWidth()           // Make the card expand horizontally
-                        .padding(horizontal = 16.dp),  // 16dp padding on left & right
-
-                    shape = RoundedCornerShape(8.dp),
-                    elevation = CardDefaults.cardElevation(8.dp)
-                ) {
-
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-
-                        LocationField("Continent", details.continent)
-                        LocationField("Country", details.country)
-                        LocationField("State", details.state)
-                        LocationField("City", details.city)
-                        LocationField("Street", details.street)
-                        LocationField("Street Address", details.fullStreet)
-                        LocationField("Zip", details.zip)
-                    }
-                }
-
-
-
-                Spacer(Modifier.height(24.dp))
-                Button(
-                    colors = ButtonDefaults.buttonColors(
-                        contentColor = Color.Black,
-                        containerColor = emeraldButton
-                    ),
-                    shape = RoundedCornerShape(8.dp),
-                    onClick = loadLocationAction) {
-                    Text(
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontStyle = FontStyle.Italic,
-                        text = "Refresh Location")
-                }
-            }
-            is LocationUiState.LocationDisabled -> {
-                Icon(
-                    Icons.Default.LocationDisabled,
-                    contentDescription = null,
-                    tint = Color(0xFFFF9800),
-                    modifier = Modifier.size(80.dp)
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = "Please turn on GPS / Location",
-                    fontSize = 20.sp,
-                    color = Color(0xFFFF9800),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(24.dp))
-                Button(onClick = {loadLocation() }) {
-                    Text("Open Location Settings")
-                }
-            }
-            is LocationUiState.PermissionRequired -> {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                Icon(
-                    Icons.Default.LocationOff,
-                    contentDescription = null,
-                    tint = Color(0xFFD72638),
-                    modifier = Modifier.size(80.dp)
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = "Location permission is required",
-                    fontSize = 20.sp,
-                    color = Color(0xFFD72638),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(24.dp))
-                Button(
-                    onClick = onRequestPermission,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = emeraldButton,
-                        contentColor = aliceBlueTitleColor
-                    )
-                ) {
-                    Text("Allow Location Access", fontSize = 25.sp)
-                }
-
-
-            }
-            }
-            is LocationUiState.Error -> {
-                val message = (locationUiState as LocationUiState.Error).message
-                Text("Error: $message", color = Color.Red)
-                Spacer(Modifier.height(16.dp))
-                Button(onClick = loadLocation) {
-                    Text("Try Again")
-                }
-            }
+        // Bottom Banner Ad section with reserved space
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            BannerAd(adView = adView)
         }
     }
 }
 
-
 @Composable
 fun LocationField(
-    label:String,
-    value:String
-){
+    label: String,
+    value: String
+) {
     Text(
         label,
         color = Color.Gray,
@@ -229,9 +264,9 @@ fun LocationField(
         fontSize = 12.sp
     )
 
-    Text(value, fontSize = 24.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    Text(value, fontSize = 22.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
 
-    Spacer(modifier = Modifier.height( 16.dp))
+    Spacer(modifier = Modifier.height(12.dp))
 }
 
 @Preview(showBackground = true)
@@ -251,13 +286,12 @@ fun FindMyLocationScreenPreview() {
         ),
         loadLocation = {},
         onRequestPermission = {}
-
     )
 }
 
 @Preview(showBackground = true)
 @Composable
-fun ShowUserPermissionRequestScreen(){
+fun ShowUserPermissionRequestScreen() {
     val permission = LocationUiState.PermissionRequired
     FindMyLocationScreen(
         locationUiState = permission,
