@@ -1,5 +1,8 @@
 package com.example.findmylocation.presentation
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -40,10 +43,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -66,7 +67,6 @@ fun FindMyLocationScreen(
     onRequestPermission: () -> Unit,
 ) {
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
     val isPreview = LocalInspectionMode.current
     val adView = remember(context, isPreview) {
         if (!isPreview) {
@@ -168,7 +168,9 @@ fun FindMyLocationScreen(
                                                     append(details.zip)
                                                 }
                                             }
-                                            clipboardManager.setText(AnnotatedString(addressText))
+                                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                            val clip = ClipData.newPlainText("Location Address", addressText)
+                                            clipboard.setPrimaryClip(clip)
                                             Toast.makeText(context, "Address copied to clipboard!", Toast.LENGTH_SHORT).show()
                                         },
                                         modifier = Modifier

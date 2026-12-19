@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.findmylocation"
+        applicationId = "com.mike.findmylocation"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
