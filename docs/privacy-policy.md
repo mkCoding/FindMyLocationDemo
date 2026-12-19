@@ -1,8 +1,8 @@
 # Privacy Policy
 
-**App Name:** Find My Location
-**Developer:** Mike K
-**Contact:** findmylocation.support@gmail.com
+**App Name:** Find My Location<br>
+**Developer:** Mike Kemakolam<br>
+**Contact:** findmylocation.support@gmail.com<br>
 **Effective date:** December 19, 2026
 
 ## 1. Introduction
@@ -66,6 +66,6 @@ We may update this Privacy Policy from time to time. We will post the updated ve
 
 If you have any questions about this Privacy Policy, please contact us at:
 
-- **Developer:** Mike
+- **Developer:** Mike Kemakolam
 - **Email:** findmylocation.support@gmail.com
  
