@@ -10,10 +10,9 @@ User will have to have either internet or mobile data in order to use this app.
 
 
 
+https://github.com/user-attachments/assets/14a463e5-b123-4314-9284-586b9946f628
 
 
-
-https://github.com/user-attachments/assets/b12351cd-4083-4338-b5c4-192e42f209dc
 
 
 
