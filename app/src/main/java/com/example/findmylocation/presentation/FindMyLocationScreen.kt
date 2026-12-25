@@ -39,12 +39,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,9 +50,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.findmylocation.locationaccess.UserLocationDetails
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
 
 val jetBlackBackground = Color(0xFF272D2D)
 val aliceBlueTitleColor = Color(0xFFEDF5FC)
@@ -67,16 +62,6 @@ fun FindMyLocationScreen(
     onRequestPermission: () -> Unit,
 ) {
     val context = LocalContext.current
-    val isPreview = LocalInspectionMode.current
-    val adView = remember(context, isPreview) {
-        if (!isPreview) {
-            AdView(context).apply {
-                setAdSize(AdSize.BANNER)
-                adUnitId = "ca-app-pub-3940256099942544/6300978111"
-                loadAd(AdRequest.Builder().build())
-            }
-        } else null
-    }
 
     // Trigger initial load
     LaunchedEffect(Unit) {
@@ -340,7 +325,7 @@ fun FindMyLocationScreen(
                 .padding(vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
-            BannerAd(adView = adView)
+            BannerAd()
         }
     }
 }
