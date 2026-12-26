@@ -8,7 +8,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,13 +34,9 @@ fun rememberLocationHandler(
         // this callback runs when user answers the permission dialog
         if(isGranted){
             // Permission granted, and get location
-            viewModel.loadLocation()
+            viewModel.loadLocation(forceFresh = true)
         }
         // if denied do nothing
-    }
-    // Runs only once when this composable first appears on screen
-    LaunchedEffect(Unit) {
-        viewModel.loadLocation()
     }
 
     return remember{
@@ -54,7 +49,7 @@ fun rememberLocationHandler(
                 activity.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
             },
             retry = {
-                viewModel.loadLocation()
+                viewModel.loadLocation(forceFresh = true)
             }
         )
     }

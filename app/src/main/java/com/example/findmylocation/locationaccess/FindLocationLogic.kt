@@ -7,6 +7,8 @@ import android.location.Address
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.SystemClock
 import androidx.annotation.RequiresPermission
@@ -20,6 +22,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Locale
 import kotlin.coroutines.resume
 
+private const val MAX_CACHE_AGE_MS = 10_000L      // 10 seconds
+private const val MAX_CACHE_ACCURACY_METERS = 15f // 15 meters
+
 class FindLocationLogic(
     private val context: Context
 ) {
@@ -27,39 +32,45 @@ class FindLocationLogic(
     private val fusedLocationClient =
         LocationServices.getFusedLocationProviderClient(context)
 
-    suspend fun getCurrentLocation(): LocationResult =
+    suspend fun getCurrentLocation(forceFresh: Boolean = false): LocationResult =
         suspendCancellableCoroutine { cont ->
 
-            // 1️⃣ Permission check (MANDATORY)
+            // 1. Permission check (MANDATORY)
             if (ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.ACCESS_FINE_LOCATION
                 ) != PackageManager.PERMISSION_GRANTED
             ) {
-                cont.resume(LocationResult.PermissionDenied)
+                cont.resumeIfActive(LocationResult.PermissionDenied)
                 return@suspendCancellableCoroutine
             }
 
-            // 2️⃣ Location enabled check (MANDATORY)
+            // 2. Location enabled check (MANDATORY)
             val locationManager =
                 context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-            // THIS is the line you highlighted: always check both providers
             if (!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) &&
                 !locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
             ) {
-                cont.resume(LocationResult.LocationDisabled) // Resume coroutine if location is off
+                cont.resumeIfActive(LocationResult.LocationDisabled)
                 return@suspendCancellableCoroutine
             }
 
-            // 3️ Cached location first, but only if it's fresh and accurate
+            // 3. Skip cache when user explicitly taps Refresh
+            if (forceFresh) {
+                requestFreshLocation(cont)
+                return@suspendCancellableCoroutine
+            }
+
+            // 4. Cached location first, only if fresh and accurate
             fusedLocationClient.lastLocation
                 .addOnSuccessListener { cached ->
+                    if (!cont.isActive) return@addOnSuccessListener
                     val ageMs = cached?.let {
                         (SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos) / 1_000_000
                     }
-                    val isFresh = ageMs != null && ageMs < 30_000          // under 30 seconds old
-                    val isAccurate = cached != null && cached.accuracy <= 25f // within 25 meters
+                    val isFresh = ageMs != null && ageMs < MAX_CACHE_AGE_MS
+                    val isAccurate = cached != null && cached.accuracy <= MAX_CACHE_ACCURACY_METERS
 
                     if (cached != null && isFresh && isAccurate) {
                         reverseGeocode(cached, cont)
@@ -68,7 +79,7 @@ class FindLocationLogic(
                     }
                 }
                 .addOnFailureListener {
-                    // Optional: fall back to a fresh request instead of failing outright
+                    if (!cont.isActive) return@addOnFailureListener
                     requestFreshLocation(cont)
                 }
         }
@@ -78,18 +89,20 @@ class FindLocationLogic(
         cont: CancellableContinuation<LocationResult>
     ) {
         val token = CancellationTokenSource()
+        cont.invokeOnCancellation { token.cancel() }
 
         fusedLocationClient.getCurrentLocation(
             Priority.PRIORITY_HIGH_ACCURACY,
             token.token
         ).addOnSuccessListener { location ->
+            if (!cont.isActive) return@addOnSuccessListener
             if (location != null) {
                 reverseGeocode(location, cont)
             } else {
-                cont.resume(LocationResult.Error("Location unavailable"))
+                cont.resumeIfActive(LocationResult.Error("Location unavailable"))
             }
         }.addOnFailureListener {
-            cont.resume(LocationResult.Error("Location request failed"))
+            cont.resumeIfActive(LocationResult.Error("Location request failed"))
         }
     }
 
@@ -97,6 +110,17 @@ class FindLocationLogic(
         location: Location,
         cont: CancellableContinuation<LocationResult>
     ) {
+        val offlineFallback = LocationResult.OfflineCoordinates(
+            latitude = location.latitude,
+            longitude = location.longitude,
+            accuracyMeters = if (location.hasAccuracy()) location.accuracy else null
+        )
+
+        if (!context.hasInternetConnection()) {
+            cont.resumeIfActive(offlineFallback)
+            return
+        }
+
         val geocoder = Geocoder(context, Locale.getDefault())
 
         try {
@@ -106,35 +130,31 @@ class FindLocationLogic(
                     location.longitude,
                     5
                 ) { addresses ->
-                    val details = addresses
-                        .firstOrNull()
-                        ?.toUserLocationDetails()
-
-                    cont.resume(
-                        details?.let { LocationResult.Success(it) }
-                            ?: LocationResult.Error("Address not found")
+                    val best = addresses.pickBestAddress()
+                    val details = best?.toUserLocationDetails(location)
+                    cont.resumeIfActive(
+                        details?.let { LocationResult.Success(it) } ?: offlineFallback
                     )
                 }
             } else {
                 @Suppress("DEPRECATION")
                 val addresses =
                     geocoder.getFromLocation(location.latitude, location.longitude, 5)
-
-                val details = addresses
-                    ?.firstOrNull()
-                    ?.toUserLocationDetails()
-
-                cont.resume(
-                    details?.let { LocationResult.Success(it) }
-                        ?: LocationResult.Error("Address not found")
+                val best = addresses?.pickBestAddress()
+                val details = best?.toUserLocationDetails(location)
+                cont.resumeIfActive(
+                    details?.let { LocationResult.Success(it) } ?: offlineFallback
                 )
             }
         } catch (e: Exception) {
-            cont.resume(LocationResult.Error("Geocoding failed"))
+            cont.resumeIfActive(offlineFallback)
         }
     }
 
-    private fun Address.toUserLocationDetails(): UserLocationDetails {
+    private fun List<Address>.pickBestAddress(): Address? =
+        firstOrNull { !it.subThoroughfare.isNullOrBlank() } ?: firstOrNull()
+
+    private fun Address.toUserLocationDetails(location: Location): UserLocationDetails {
         val street = listOfNotNull(
             subThoroughfare,
             thoroughfare
@@ -147,7 +167,10 @@ class FindLocationLogic(
             city = locality.orEmpty(),
             street = thoroughfare.orEmpty(),
             fullStreet = street,
-            zip = postalCode.orEmpty()
+            zip = postalCode.orEmpty(),
+            latitude = location.latitude,
+            longitude = location.longitude,
+            accuracyMeters = if (location.hasAccuracy()) location.accuracy else null
         )
     }
 
@@ -161,16 +184,31 @@ class FindLocationLogic(
             "ZA", "EG", "NG", "KE" -> "Africa"
             else -> "Unknown"
         }
+
+    private fun CancellableContinuation<LocationResult>.resumeIfActive(result: LocationResult) {
+        if (isActive) {
+            resume(result)
+        }
+    }
+
+    private fun Context.hasInternetConnection(): Boolean {
+        val connectivityManager =
+            getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = connectivityManager.activeNetwork ?: return false
+        val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
 }
 
-
-
 data class UserLocationDetails(
-    val continent:String,
-    val country:String,
-    val state:String,
-    val city:String,
-    val street:String,
-    val fullStreet:String,
-    val zip:String
+    val continent: String,
+    val country: String,
+    val state: String,
+    val city: String,
+    val street: String,
+    val fullStreet: String,
+    val zip: String,
+    val latitude: Double = 0.0,
+    val longitude: Double = 0.0,
+    val accuracyMeters: Float? = null
 )

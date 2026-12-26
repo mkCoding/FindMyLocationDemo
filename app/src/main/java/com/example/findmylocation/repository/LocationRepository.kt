@@ -3,5 +3,5 @@ package com.example.findmylocation.repository
 
 interface LocationRepository {
 
-    suspend fun getCurrentLocation(): LocationResult
+    suspend fun getCurrentLocation(forceFresh: Boolean = false): LocationResult
 }

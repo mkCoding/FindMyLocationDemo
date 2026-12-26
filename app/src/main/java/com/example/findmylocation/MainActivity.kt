@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val location = rememberLocationHandler()
             val state by viewModel.uiState.collectAsState()  // Collect directly from ViewModel
-            val loadLocationAction = { viewModel.loadLocation() }
+            val loadLocationAction = { viewModel.loadLocation(forceFresh = true) }
 
             FindMyLocationTheme {
                 FindMyLocationScreen(
