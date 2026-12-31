@@ -7,6 +7,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Real ads are opt-in so that testers never get them by accident.
+// Production build only: ./gradlew bundleRelease -PrealAds=true
+val realAds = providers.gradleProperty("realAds").orNull.toBoolean()
+
 android {
     namespace = "com.example.findmylocation"
     compileSdk {
@@ -17,14 +21,18 @@ android {
         applicationId = "com.mike.findmylocation"
         minSdk = 24
         targetSdk = 36
-        versionCode = 7
+        versionCode = 8
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "USE_REAL_ADS", "false")
+        }
         release {
+            buildConfigField("boolean", "USE_REAL_ADS", "$realAds")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -42,6 +50,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

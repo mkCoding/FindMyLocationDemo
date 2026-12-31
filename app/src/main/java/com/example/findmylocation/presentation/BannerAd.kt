@@ -1,7 +1,6 @@
 package com.example.findmylocation.presentation
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.wrapContentSize
@@ -15,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.example.findmylocation.BuildConfig
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -52,10 +52,9 @@ fun BannerAd(modifier: Modifier = Modifier) {
 }
 
 private fun createBannerAdView(context: Context): AdView {
-    val isDebuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     return AdView(context).apply {
         setAdSize(AdSize.BANNER)
-        adUnitId = if (isDebuggable) TEST_BANNER_AD_UNIT_ID else RELEASE_BANNER_AD_UNIT_ID
+        adUnitId = if (BuildConfig.USE_REAL_ADS) RELEASE_BANNER_AD_UNIT_ID else TEST_BANNER_AD_UNIT_ID
         adListener = object : AdListener() {
             override fun onAdLoaded() {
                 Log.d("BannerAd", "Ad loaded successfully")
